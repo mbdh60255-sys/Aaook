@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام إدارة الطلاب</title>
+  <style>
+    /* ===== التصميم الأساسي ===== */
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      color: #00ffff;
+      font-family: "Arial", sans-serif;
+      overflow: hidden;
+    }
+    .hidden { display: none; }
+    .centered { position: absolute; left: 50%; transform: translateX(-50%); }
+
+    /* البسملة المتحركة */
+    #intro {
+      position: absolute;
+      bottom: -200px;
+      width: 100%;
+      text-align: center;
+      font-size: 3em;
+      color: #0ff;
+      opacity: 0;
+    }
+    @keyframes slideUpFade {
+      0% { bottom: -200px; opacity: 0; }
+      40% { bottom: 30%; opacity: 1; }
+      60% { bottom: 35%; opacity: 1; }
+      100% { bottom: 80%; opacity: 0; }
+    }
+    @keyframes blink {
+      0%,100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    /* الصفحة الرئيسية */
+    #mainPage {
+      display: none;
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+    .btn3d {
+      display: inline-block;
+      margin: 20px;
+      padding: 15px 35px;
+      background: linear-gradient(145deg, #0088ff, #00ccff);
+      color: #fff;
+      font-size: 1.2em;
+      border: none;
+      border-radius: 12px;
+      box-shadow: 5px 5px 15px rgba(0,0,0,0.6),
+                  -5px -5px 15px rgba(255,255,255,0.1);
+      transition: transform 0.2s, box-shadow 0.2s;
+      cursor: pointer;
+    }
+    .btn3d:hover {
+      box-shadow: 3px 3px 10px rgba(0,0,0,0.4),
+                  -3px -3px 10px rgba(255,255,255,0.05);
+    }
+    .btn3d:active {
+      transform: translateY(4px);
+      box-shadow: 1px 1px 5px rgba(0,0,0,0.3),
+                  -1px -1px 5px rgba(255,255,255,0.02);
+    }
+    #settingsIcon {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      font-size: 2em;
+      cursor: pointer;
+    }
+
+    /* أقسام المحتوى */
+    .section {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      background: #000;
+      display: none;
+      padding: 20px;
+      box-sizing: border-box;
+      color: #00ffff;
+      overflow-y: auto;
+    }
+    .top-right {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      cursor: pointer;
+      font-size: 1.5em;
+    }
+    input, select, button {
+      font-size: 1em;
+      padding: 6px;
+      margin: 8px 0;
+      border-radius: 5px;
+      border: 1px solid #00ffff;
+      background: #111;
+      color: #00ffff;
+    }
+    label {
+      display: block;
+      margin-top: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    th, td {
+      border: 1px solid #00ffff;
+      padding: 6px;
+      text-align: center;
+    }
+    .btn-red {
+      background: #cc0000;
+      color: #fff;
+    }
+    .btn-green {
+      background: #009900;
+      color: #fff;
+    }
+    .btn-export {
+      margin-top: 15px;
+      background: #006600;
+      color: #fff;
+    }
+    .settings-panel {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #111;
+      padding: 20px;
+      border: 2px solid #00ffff;
+      display: none;
+      z-index: 1000;
+      width: 300px;
+      box-sizing: border-box;
+    }
+    .settings-panel button {
+      width: 100%;
+      margin: 8px 0;
+      padding: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- مقدمة البسملة -->
+  <div id="intro">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+
+  <!-- الصفحة الرئيسية -->
+  <div id="mainPage">
+    <div id="settingsIcon">⚙️</div>
+    <div style="text-align: center; margin-top: 120px;">
+      <button class="btn3d" id="btnData">بيانات الطلاب</button>
+      <button class="btn3d" id="btnTable">جدول البيانات</button>
+      <button class="btn3d" id="btnStats">إحصائيات الطلاب</button>
+    </div>
+  </div>
+
+  <!-- قسم بيانات الطلاب -->
+  <div id="sectionData" class="section">
+    <div class="top-right">← رجوع</div>
+    <h2>إدخال بيانات الطالب</h2>
+    <label>اسم الطالب:</label>
+    <input type="text" id="studentName">
+    <label>من (سورة):</label>
+    <select id="selFromSura"></select>
+    <label>إلى (سورة):</label>
+    <select id="selToSura"></select>
+    <label>المقرر:</label>
+    <input type="text" id="inputCourse">
+    <label>المستوى:</label>
+    <select id="selLevel">
+      <option value="مهرة">طلاب المهرة</option>
+      <option value="مدرسة">طلاب المدرسة</option>
+      <option value="تمهيدي">مستوى تمهيدي</option>
+      <option value="أول">مستوى أول</option>
+      <option value="ثاني">مستوى ثاني</option>
+      <option value="ثالث">مستوى ثالث</option>
+      <option value="الكل">الكل</option>
+    </select>
+    <label>الدرجة النهائية:</label>
+    <input type="number" id="inputFinal">
+    <label>ناتج الخصم:</label>
+    <input type="number" id="inputDeduct">
+    <div style="margin-top: 12px;">
+      <button class="btn-green" id="btnDeductPercent">خصم مئوي</button>
+      <button class="btn-green" id="btnDeductPlain">خصم عادي</button>
+    </div>
+    <div id="deductOptions" style="margin-top: 10px;"></div>
+    <div style="margin-top: 20px;">
+      <button class="btn-green" id="btnPass">ناجح</button>
+      <button class="btn-red" id="btnFail">راسب</button>
+    </div>
+    <div style="margin-top: 20px;">
+      <button class="btn3d" id="btnAddRow">إضافة إلى الجدول</button>
+    </div>
+  </div>
+
+  <!-- قسم الجدول -->
+  <div id="sectionTable" class="section">
+    <div class="top-right">← رجوع</div>
+    <h2>جدول البيانات</h2>
+    <table id="dataTable">
+      <thead>
+        <tr>
+          <th>#</th><th>الاسم</th><th>المستوى</th>
+          <th>من</th><th>إلى</th>
+          <th>تنبيه</th><th>فتح</th><th>شكل</th><th>تجويد</th>
+          <th>الدرجة النهائية</th><th>الدرجة المحصلة</th>
+          <th>حذف</th><th>تعديل</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <button class="btn-export" id="btnExport">تصدير كصورة</button>
+  </div>
+
+  <!-- قسم الإحصائيات -->
+  <div id="sectionStats" class="section">
+    <div class="top-right">← رجوع</div>
+    <h2>إحصائيات الطلاب</h2>
+    <div>إجمالي المسجلين: <span id="statTotal">0</span></div>
+    <div style="color: green;">إجمالي الناجحين: <span id="statPass">0</span></div>
+    <div style="color: red;">إجمالي الراسبين: <span id="statFail">0</span></div>
+    <canvas id="chartLevels" width="400" height="300"></canvas>
+  </div>
+
+  <!-- لوحة الإعدادات -->
+  <div id="settingsPanel" class="settings-panel">
+    <h3>الإعدادات</h3>
+    <button id="btnLangAr">اللغة: العربية</button>
+    <button id="btnLangEn">اللغة: الإنجليزية</button>
+    <button id="btnToggleTheme">تبديل السمة</button>
+    <button id="btnContact">تواصل بنا</button>
+    <button id="btnClear">محو جميع البيانات</button>
+    <button id="btnCloseSettings">إغلاق</button>
+  </div>
+
+  <!-- مكتبات خارجية -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+  <script>
+    // ===== متغيرات وتهيئة =====
+    const introEl = document.getElementById("intro");
+    const mainPage = document.getElementById("mainPage");
+    const sectionData = document.getElementById("sectionData");
+    const sectionTable = document.getElementById("sectionTable");
+    const sectionStats = document.getElementById("sectionStats");
+    const settingsPanel = document.getElementById("settingsPanel");
+
+    let students = [];
+    let currentRowStatus = "ناجح";
+
+    window.onload = () => {
+      introEl.style.display = "block";
+      introEl.style.animation = "slideUpFade 3s forwards";
+      setTimeout(() => {
+        introEl.style.animation = "blink 1s infinite";
+        setTimeout(() => {
+          introEl.style.display = "none";
+          mainPage.style.display = "block";
+        }, 1000);
+      }, 3500);
+
+      loadFromStorage();
+      populateSuras();
+      renderTable();
+      updateStats();
+    };
+
+    function showSection(sec) {
+      mainPage.style.display = "none";
+      sectionData.style.display = "none";
+      sectionTable.style.display = "none";
+      sectionStats.style.display = "none";
+      sec.style.display = "block";
+    }
+    function goHome() {
+      sectionData.style.display = "none";
+      sectionTable.style.display = "none";
+      sectionStats.style.display = "none";
+      mainPage.style.display = "block";
+    }
+
+    document.getElementById("btnData").onclick = () => showSection(sectionData);
+    document.getElementById("btnTable").onclick = () => showSection(sectionTable);
+    document.getElementById("btnStats").onclick = () => showSection(sectionStats);
+
+    document.querySelectorAll(".top-right").forEach(el => {
+      el.onclick = () => goHome();
+    });
+
+    document.getElementById("settingsIcon").onclick = () => {
+      settingsPanel.style.display = "block";
+    };
+    document.getElementById("btnCloseSettings").onclick = () => {
+      settingsPanel.style.display = "none";
+    };
+    document.getElementById("btnClear").onclick = () => {
+      if (confirm("هل تريد حذف جميع البيانات؟")) {
+        students = [];
+        saveToStorage();
+        renderTable();
+        updateStats();
+        settingsPanel.style.display = "none";
+      }
+    };
+    let dark = true;
+    document.getElementById("btnToggleTheme").onclick = () => {
+      dark = !dark;
+      if (dark) {
+        document.body.style.background = "#000";
+        document.body.style.color = "#00ffff";
+      } else {
+        document.body.style.background = "#fff";
+        document.body.style.color = "#000";
+      }
+    };
+    document.getElementById("btnLangAr").onclick = () => {
+      alert("تم التبديل إلى العربية (وظيفي مؤقت)");
+    };
+    document.getElementById("btnLangEn").onclick = () => {
+      alert("تم التبديل إلى الإنجليزية (وظيفي مؤقت)");
+    };
+    document.getElementById("btnContact").onclick = () => {
+      alert("المطور: علي حسن الحنشي\nرقم: +967784493479");
+    };
+
+    function populateSuras() {
+      const suras = ["الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف"];
+      let selF = document.getElementById("selFromSura");
+      let selT = document.getElementById("selToSura");
+      suras.forEach(s => {
+        let op1 = document.createElement("option");
+        op1.value = s;
+        op1.text = s;
+        let op2 = document.createElement("option");
+        op2.value = s;
+        op2.text = s;
+        selF.appendChild(op1);
+        selT.appendChild(op2);
+      });
+    }
+
+    document.getElementById("btnDeductPercent").onclick = () => {
+      let d = document.getElementById("deductOptions");
+      if (d.children.length === 0) {
+        ["تنبيه/5٪","فتح/10٪","شكل/10٪","تجويد/2.5٪"].forEach(txt => {
+          let b = document.createElement("button");
+          b.textContent = txt + " (0)";
+          b.onclick = () => {
+            let current = parseInt(b.textContent.match(/\((\d+)\)/)[1]);
+            b.textContent = txt + " (" + (current + 1) + ")";
+          };
+          d.appendChild(b);
+        });
+        document.getElementById("btnDeductPlain").style.display = "none";
+      } else {
+        d.innerHTML = "";
+        document.getElementById("btnDeductPlain").style.display = "inline-block";
+      }
+    };
+    document.getElementById("btnDeductPlain").onclick = () => {
+      let d = document.getElementById("deductOptions");
+      if (d.children.length === 0) {
+        ["تنبيه/0.5","فتح/1","شكل/1","تجويد/0.25"].forEach(txt => {
+          let b = document.createElement("button");
+          b.textContent = txt + " (0)";
+          b.onclick = () => {
+            let current = parseInt(b.textContent.match(/\((\d+)\)/)[1]);
+            b.textContent = txt + " (" + (current + 1) + ")";
+          };
+          d.appendChild(b);
+        });
+        document.getElementById("btnDeductPercent").style.display = "none";
+      } else {
+        d.innerHTML = "";
+        document.getElementById("btnDeductPercent").style.display = "inline-block";
+      }
+    };
+
+    document.getElementById("btnPass").onclick = () => {
+      currentRowStatus = "ناجح";
+    };
+    document.getElementById("btnFail").onclick = () => {
+      currentRowStatus = "راسب";
+    };
+
+    document.getElementById("btnAddRow").onclick = () => {
+      let name = document.getElementById("studentName").value.trim();
+      if (!name) {
+        alert("أدخل اسم الطالب");
+        return;
+      }
+      let from = document.getElementById("selFromSura").value;
+      let to = document.getElementById("selToSura").value;
+      let course = document.getElementById("inputCourse").value.trim();
+      let lvl = document.getElementById("selLevel").value;
+      let final = parseFloat(document.getElementById("inputFinal").value) || 0;
+      let deduct = parseFloat(document.getElementById("inputDeduct").value) || 0;
+      let warning = 0, open = 0, shape = 0, tajweed = 0;
+      document.getElementById("deductOptions").childNodes.forEach(b => {
+        let txt = b.textContent;
+        let val = parseInt(txt.match(/\((\d+)\)/)[1]);
+        if (txt.startsWith("تنبيه")) warning = val;
+        else if (txt.startsWith("فتح")) open = val;
+        else if (txt.startsWith("شكل")) shape = val;
+        else if (txt.startsWith("تجويد")) tajweed = val;
+      });
+      let row = {
+        name, from, to, course, lvl,
+        final, deduct,
+        warning, open, shape, tajweed,
+        status: currentRowStatus
+      };
+      students.push(row);
+      saveToStorage();
+      renderTable();
+      updateStats();
+      alert("تمت إضافة الطالب");
+      document.getElementById("studentName").value = "";
+      document.getElementById("inputCourse").value = "";
+      document.getElementById("inputFinal").value = "";
+      document.getElementById("inputDeduct").value = "";
+      document.getElementById("deductOptions").innerHTML = "";
+      document.getElementById("btnDeductPlain").style.display = "inline-block";
+      document.getElementById("btnDeductPercent").style.display = "inline-block";
+    };
+
+    function saveToStorage() {
+      localStorage.setItem("studentsData", JSON.stringify(students));
+    }
+    function loadFromStorage() {
+      let d = localStorage.getItem("studentsData");
+      if (d) students = JSON.parse(d);
+    }
+
+    function renderTable() {
+      let tbody = document.querySelector("#dataTable tbody");
+      tbody.innerHTML = "";
+      students.forEach((r, idx) => {
+        let tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${idx+1}</td>
+          <td>${r.name}</td>
+          <td>${r.lvl}</td>
+          <td>${r.from}</td>
+          <td>${r.to}</td>
+          <td>${r.warning}</td>
+          <td>${r.open}</td>
+          <td>${r.shape}</td>
+          <td>${r.tajweed}</td>
+          <td>${r.final}</td>
+          <td>${(r.final - r.deduct).toFixed(2)}</td>
+          <td><button data-idx="${idx}" class="btn-red btnDel">حذف</button></td>
+          <td><button data-idx="${idx}" class="btn-green btnEdit">تعديل</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+      document.querySelectorAll(".btnDel").forEach(b => {
+        b.onclick = e => {
+          let i = parseInt(e.target.dataset.idx);
+          students.splice(i, 1);
+          saveToStorage();
+          renderTable();
+          updateStats();
+        };
+      });
+      document.querySelectorAll(".btnEdit").forEach(b => {
+        b.onclick = e => {
+          let i = parseInt(e.target.dataset.idx);
+          let r = students[i];
+          showSection(sectionData);
+          document.getElementById("studentName").value = r.name;
+          document.getElementById("selFromSura").value = r.from;
+          document.getElementById("selToSura").value = r.to;
+          document.getElementById("inputCourse").value = r.course;
+          document.getElementById("selLevel").value = r.lvl;
+          document.getElementById("inputFinal").value = r.final;
+          document.getElementById("inputDeduct").value = r.deduct;
+          currentRowStatus = r.status;
+          students.splice(i, 1);
+        };
+      });
+    }
+
+    function updateStats() {
+      let total = students.length;
+      let pass = students.filter(r => r.status === "ناجح").length;
+      let fail = students.filter(r => r.status === "راسب").length;
+      document.getElementById("statTotal").textContent = total;
+      document.getElementById("statPass").textContent = pass;
+      document.getElementById("statFail").textContent = fail;
+
+      let counts = {};
+      students.forEach(r => {
+        counts[r.lvl] = (counts[r.lvl] || 0) + 1;
+      });
+      const labels = Object.keys(counts);
+      const dataVals = labels.map(l => counts[l]);
+
+      const ctx = document.getElementById("chartLevels").getContext("2d");
+      if (window.myChart) window.myChart.destroy();
+      window.myChart = new Chart(ctx, {
+        type: 'pie',
+        data: {
+          labels: labels,
+          datasets: [{
+            data: dataVals,
+            backgroundColor: labels.map((_, i) => `hsl(${i * 60}, 70%, 50%)`)
+          }]
+        }
+      });
+    }
+
+    document.getElementById("btnExport").onclick = () => {
+      html2canvas(document.getElementById("dataTable")).then(canvas => {
+        let link = document.createElement("a");
+        link.download = "table.png";
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      });
+    };
+
+  </script>
+</body>
+  </html>
